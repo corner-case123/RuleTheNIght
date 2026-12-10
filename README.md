@@ -10,8 +10,8 @@ A single Node.js 24 process holds each night's state in memory and processes eve
 | Check | Result |
 |---|---|
 | Public Night 0 | 7/7 responses, every graded field matches |
-| Automated tests | 210/210 pass |
-| Extra rule paraphrases (parser alone) | 117/117 exact |
+| Automated tests | 220/220 pass |
+| Extra rule paraphrases (parser alone) | 127/127 exact |
 | Gemini fallback, live | 19/19 answers matched the expected rule |
 | HTTP stress (240 concurrent nights, 3,180 deliveries) | 0 mismatches |
 | Restart from WAL + duplicate replay | identical answers |
@@ -25,7 +25,7 @@ A single Node.js 24 process holds each night's state in memory and processes eve
 
 ```
 src/        server.ts · validate.ts · session.ts · features.ts · evaluator.ts · compiler.ts · llm.ts · time.ts · wal.ts
-test/       scenarios (S1–S11), compiler tests, paraphrases (117), fallback tests, fixtures/
+test/       scenarios (S1–S11), compiler tests, paraphrases (127), fallback tests, fixtures/
 tools/      replay.ts (diff a night against a URL) · stress.ts · compile.ts · check-llm.ts · export-tests.ts · gen-test-doc.ts
 Dockerfile, fly.toml, .github/workflows/fly-deploy.yml
 ```
@@ -43,7 +43,7 @@ npm start                   # http://localhost:8080
 ## Verify
 
 ```bash
-npm test                                                        # 210 tests (scenarios, Night 0, compiler, paraphrases, fallback)
+npm test                                                        # 220 tests (scenarios, Night 0, compiler, paraphrases, fallback)
 npm run typecheck
 node tools/replay.ts Night_Watch_Night_0.json http://localhost:8080 --fresh-session
 node tools/stress.ts http://localhost:8080 20                   # 20 copies of every night, concurrently

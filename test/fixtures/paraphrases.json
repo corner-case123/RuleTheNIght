@@ -1538,5 +1538,213 @@
    "freeze": false,
    "stop": false
   }
+ ],
+ "PARAPHRASES_STRUCT": [
+  {
+   "text": "If the memo contains any of these, ignoring case: \"cash and carry\", \"either way\", \"gift, urgent\", hold it for the analysts as mule activity, and keep checking the rest.",
+   "when": {
+    "fact": "event.memo",
+    "op": "contains_any",
+    "value": [
+     "cash and carry",
+     "either way",
+     "gift, urgent"
+    ]
+   },
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false,
+   "stop": false
+  },
+  {
+   "text": "If the payee's name is \"Both & Sons, Ltd\", hold it for the analysts as mule activity, and keep checking the rest.",
+   "when": {
+    "fact": "event.counterparty.name",
+    "op": "eq",
+    "value": "Both & Sons, Ltd"
+   },
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false,
+   "stop": false
+  },
+  {
+   "text": "If the memo contains any of these, ignoring case: \"টাকা\", \"পুরস্কার\", hold it for the analysts as mule activity, and keep checking the rest.",
+   "when": {
+    "fact": "event.memo",
+    "op": "contains_any",
+    "value": [
+     "টাকা",
+     "পুরস্কার"
+    ]
+   },
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false,
+   "stop": false
+  },
+  {
+   "text": "Decline it as a social engineering scam when three things come together: the customer is aged 60 or more; either the memo contains any of these, ignoring case: \"prize\", \"lottery\" or the payee's name contains any of these, ignoring case: \"agent\"; and it is not the case that the payee's bank is one of these: \"Sonali Bank\", \"Janata Bank\". Don't check any further rules.",
+   "when": {
+    "all": [
+     {
+      "fact": "event.customer.age_band",
+      "op": "eq",
+      "value": "60+"
+     },
+     {
+      "any": [
+       {
+        "fact": "event.memo",
+        "op": "contains_any",
+        "value": [
+         "prize",
+         "lottery"
+        ]
+       },
+       {
+        "fact": "event.counterparty.name",
+        "op": "contains_any",
+        "value": [
+         "agent"
+        ]
+       }
+      ]
+     },
+     {
+      "not": {
+       "fact": "event.counterparty.bank",
+       "op": "in",
+       "value": [
+        "Sonali Bank",
+        "Janata Bank"
+       ]
+      }
+     }
+    ]
+   },
+   "decision": "DECLINE",
+   "reason": "SOCIAL_ENGINEERING_SCAM",
+   "freeze": false,
+   "stop": true
+  },
+  {
+   "text": "If any one of these is true: both the amount is 10000 Taka or more and it is sent by NPSB; both the amount is 5000 Taka or more and the customer is a student, then hold it for the analysts as mule activity, and keep checking the rest.",
+   "when": {
+    "any": [
+     {
+      "all": [
+       {
+        "fact": "event.amount",
+        "op": "gte",
+        "value": 10000
+       },
+       {
+        "fact": "event.rail",
+        "op": "eq",
+        "value": "NPSB"
+       }
+      ]
+     },
+     {
+      "all": [
+       {
+        "fact": "event.amount",
+        "op": "gte",
+        "value": 5000
+       },
+       {
+        "fact": "event.customer.segment",
+        "op": "eq",
+        "value": "STUDENT"
+       }
+      ]
+     }
+    ]
+   },
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false,
+   "stop": false
+  },
+  {
+   "text": "Hold it for the analysts as card testing, and keep checking the rest, if the same card made 3 or more card payments of 100 Taka or less in the 10 minutes before this one.",
+   "when": {
+    "fact": "f.small_card_10m",
+    "op": "gte",
+    "value": 3
+   },
+   "decision": "HOLD",
+   "reason": "CARD_TESTING",
+   "freeze": false,
+   "stop": false
+  },
+  {
+   "text": "If the hour on a Dhaka clock when it happened is none of these: 9, 10, 11, 12, hold it for the analysts as mule activity, and keep checking the rest.",
+   "when": {
+    "fact": "txn.hour",
+    "op": "not_in",
+    "value": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false,
+   "stop": false
+  },
+  {
+   "text": "If the customer was last active 365 days or more before tonight and the amount is 20000 Taka or more, hold it for the analysts as mule activity, and keep checking the rest.",
+   "when": {
+    "all": [
+     {
+      "fact": "event.customer.last_active_days",
+      "op": "gte",
+      "value": 365
+     },
+     {
+      "fact": "event.amount",
+      "op": "gte",
+      "value": 20000
+     }
+    ]
+   },
+   "decision": "HOLD",
+   "reason": "MULE_ACTIVITY",
+   "freeze": false,
+   "stop": false
+  },
+  {
+   "text": "If it is not the case that the customer's latest successful login was 1440 minutes ago or less, decline it as an account takeover and don't check any further rules.",
+   "when": {
+    "not": {
+     "fact": "f.mins_since_login",
+     "op": "lte",
+     "value": 1440
+    }
+   },
+   "decision": "DECLINE",
+   "reason": "ACCOUNT_TAKEOVER",
+   "freeze": false,
+   "stop": true
+  },
+  {
+   "text": "Approve it with no fraud reason when the payee's account is one of these: \"A-200\", \"A-201\", and don't check any further rules.",
+   "when": {
+    "fact": "event.counterparty.account_id",
+    "op": "in",
+    "value": [
+     "A-200",
+     "A-201"
+    ]
+   },
+   "decision": "APPROVE",
+   "reason": "NONE",
+   "freeze": false,
+   "stop": true
+  }
  ]
 }

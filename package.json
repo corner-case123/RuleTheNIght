@@ -8,13 +8,15 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node src/server.ts",
+    "start": "node init && node src/server.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "replay": "node tools/replay.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "dotenv": "^8.2.0",
+    "node-fetch": "^3.3.2",
     "typescript": "^7.0.2"
   }
 }
