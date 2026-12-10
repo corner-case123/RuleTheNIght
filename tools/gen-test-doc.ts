@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import { SCENARIOS } from '../test/scenarios.ts';
 import { parseRuleText } from '../src/compiler.ts';
+import { PARAPHRASES, PARAPHRASES_HARD, PARAPHRASES_MEANING } from '../test/paraphrases.ts';
+const PARA = [...PARAPHRASES, ...PARAPHRASES_HARD, ...PARAPHRASES_MEANING];
 
 const { COMPILER_CASES } = await import('../test/compiler.test.ts');
 const { FEATURE_PHRASES } = await import('../test/compiler-features.test.ts');
@@ -32,12 +34,14 @@ P(`| Public Night 0 | \`Night_Watch_Night_0.json\` | The official practice night
 P(`| Scenario nights | \`test/scenarios.ts\` -> \`test/fixtures/S*.json\` | Hand-built nights with expected status and body for every delivery | ${SCENARIOS.length} nights, ${SCENARIOS.reduce((a, n) => a + n.deliveries.length, 0)} deliveries |`);
 P(`| Compiler paraphrases | \`test/compiler.test.ts\` | Full rule texts in many wordings -> exact compiled rule | ${COMPILER_CASES.length} |`);
 P(`| Feature phrases + structures | \`test/compiler-features.test.ts\` | Every feature keyword of the table, described by meaning; group/outcome forms | ${FEATURE_PHRASES.length + 12} |`);
+P(`| Paraphrase corpus 2 | \`test/paraphrases.ts\` | ${PARA.length} more texts: every keyword in new wording, outcome-first and two-sentence forms, typed values, negation, booleans, deep nesting, wording taken from the keyword table's Meaning column. The parser alone must be exact and confident (no fallback) | ${PARA.length} |`);
+P(`| Gemini fallback | \`test/llm.test.ts\` (mock) + \`tools/check-llm.ts\` (live) | Output validation (invented facts, nearest-window guesses, numbers/strings not in the text are rejected), serial key rotation, a night that waits for the fallback in seq order, no-key behaviour; live agreement with expected rules | 5 offline + live |`);
 P(`| HTTP stress | \`tools/stress.ts\` | All scenario nights + Night 0, K copies concurrently over HTTP, every field diffed | 240 nights / 3180 deliveries at K=20 |`);
 P(`| Crash recovery | manual (see SYSTEM.md §11) | Kill the process, restart from the WAL, replay duplicates: identical answers | |`);
 P();
 P('Run: `npm test` (all unit + scenario tests), `node tools/stress.ts <url> 20`, `node tools/replay.ts <night.json> <url> --fresh-session`.');
 P();
-P('Results on the final build: **86/86 tests pass; 240 concurrent nights, 3180 deliveries, 0 mismatches; Night 0 0 mismatches; restart-from-WAL replay 0 mismatches.**');
+P('Results on the final build: **208/208 tests pass; 117/117 new paraphrases exact with the parser alone; 240 concurrent nights, 3180 deliveries, 0 mismatches; Night 0 0 mismatches; restart-from-WAL replay 0 mismatches. Live Gemini check: every answer it returned matched the expected rule (19/19); a live night whose rules the parser could not read was decided correctly after a 2.7 s fallback.**');
 P();
 
 P('## 1. Scenario nights');
@@ -93,5 +97,11 @@ P('|---|---|---|---|---|');
 FEATURE_PHRASES.forEach(([ph, kw, op, v]: any, i: number) => P(`| ${i + 1} | ${ph} | \`${kw}\` | ${op} | ${v} |`));
 P();
 P('Plus 4 latest-value phrases (`f.last_out_memo`, `f.last_reset_method`, `f.new_device`, `f.last_memo` with is_missing) and 8 structure cases (any-one-of with outcome first and stop in a second sentence; both … and either … or; enum lists in plain words; neq "something other than"; negative numbers; dormant reactivation; POS + merchant country; event type + quoted place) in `test/compiler-features.test.ts`.');
+P();
+P('## 4. Paraphrase corpus 2 (parser alone, exact and confident)');
+P();
+P('| # | text | expected condition | outcome |');
+P('|---|---|---|---|');
+PARA.forEach((c, i) => P(`| ${i + 1} | ${c.text.replace(/\|/g, '\\|')} | \`${JSON.stringify(c.when).replace(/\|/g, '\\|')}\` | ${c.decision} ${c.reason}${c.freeze ? ' +freeze' : ''}${c.stop ? ', stop' : ''} |`));
 fs.writeFileSync(new URL('../docs/TEST_CASES.md', import.meta.url), lines.join('\n') + '\n');
 console.log('wrote docs/TEST_CASES.md');

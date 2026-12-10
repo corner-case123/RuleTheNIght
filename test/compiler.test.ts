@@ -162,7 +162,7 @@ export const COMPILER_CASES: { name: string; text: string; when: unknown; then: 
 
 function hasUnknown(c: any): boolean {
   if (!c || typeof c !== 'object') return false;
-  if ('fact' in c) return String(c.fact).startsWith('unknown:');
+  if ('fact' in c) return /^(unknown|undefined):/.test(String(c.fact));
   return Object.values(c).some((v) => (Array.isArray(v) ? v.some(hasUnknown) : hasUnknown(v)));
 }
 function matches(got: any, exp: any): boolean {

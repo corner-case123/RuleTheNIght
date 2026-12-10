@@ -8,4 +8,6 @@ for (const n of SCENARIOS) fs.writeFileSync(new URL(`${n.night}.json`, dir), JSO
 const { COMPILER_CASES } = await import('../test/compiler.test.ts');
 const { FEATURE_PHRASES } = await import('../test/compiler-features.test.ts');
 fs.writeFileSync(new URL('compiler-cases.json', dir), JSON.stringify({ COMPILER_CASES, FEATURE_PHRASES }, null, 1));
+const { PARAPHRASES, PARAPHRASES_HARD, PARAPHRASES_MEANING } = await import('../test/paraphrases.ts');
+fs.writeFileSync(new URL('paraphrases.json', dir), JSON.stringify({ PARAPHRASES, PARAPHRASES_HARD, PARAPHRASES_MEANING }, null, 1));
 console.log(`wrote ${SCENARIOS.length} nights + compiler cases to test/fixtures/`);

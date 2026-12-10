@@ -2,7 +2,8 @@
 
 import http from 'node:http';
 import { validateEvent, ValidationError } from './validate.ts';
-import { Session, checkAccounts, type Reply } from './session.ts';
+import { Session, checkAccounts, replayMode, type Reply } from './session.ts';
+import { configureLlmFromEnv, loadLlmCache, llmStatus } from './llm.ts';
 import { Wal } from './wal.ts';
 
 const PORT = Number(process.env.PORT ?? 8080);
@@ -51,6 +52,7 @@ export function createServer(): http.Server {
   const server = http.createServer((req, res) => {
     const url = (req.url ?? '/').split('?')[0];
     if (req.method === 'GET' && (url === '/health' || url === '/')) return send(res, 200, { status: 'ok' });
+    if (req.method === 'GET' && url === '/status/llm') return send(res, 200, llmStatus()); // key states by number only, never the keys
     if (req.method === 'POST' && url === '/decide') {
       const chunks: Buffer[] = [];
       let size = 0;
@@ -82,8 +84,13 @@ function evictIdle(): void {
 }
 
 if (import.meta.main) {
+  configureLlmFromEnv();
+  const cached = loadLlmCache();
+  if (cached) console.log(`loaded ${cached} cached LLM rule translations`);
   // Rebuild every night from the write-ahead log, then start serving.
+  replayMode.on = true;
   const restored = wal.replayInto((start) => attach(new Session(start)), sessions);
+  replayMode.on = false;
   if (restored) console.log(`restored ${restored} events from WAL`);
   wal.open();
   setInterval(evictIdle, 10 * 60 * 1000).unref();

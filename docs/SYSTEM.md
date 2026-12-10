@@ -3,7 +3,7 @@
 Real-time bank rule engine for the *Byte City AI Hackathon, Mission 01 (RUET CSE Fest 2K27)*.
 Sources: *Night Watch Problem Statement* (PS §n), *Night Watch Rule Language* (RL §n), `Night_Watch_Night_0.json` (N0).
 
-**Status of this build:** Night 0 passes (every field). 86/86 automated tests pass. 240 nights replayed concurrently over HTTP (3,180 deliveries) give 0 mismatches. Restart from the write-ahead log gives identical answers.
+**Status of this build:** Night 0 passes (every field). 208/208 automated tests pass, including 117 extra rule paraphrases that the parser reads exactly on its own. 240 nights replayed concurrently over HTTP (3,180 deliveries) give 0 mismatches. Restart from the write-ahead log gives identical answers. A Gemini fallback (§10.3) translates any rule text the parser cannot fully read; every live answer it gave in testing matched the expected rule.
 
 ---
 
@@ -35,6 +35,7 @@ One HTTPS service with two endpoints (PS §5):
 | Method | Path | Behaviour |
 |---|---|---|
 | GET | `/health` | `200 {"status":"ok"}` |
+| GET | `/status/llm` | Operator view of the Gemini fallback: key states by number, counts (not used by the grader) |
 | POST | `/decide` | One event in, one decision out, synchronously |
 
 The grader streams many simulated banking **nights** (each with its own `session_id`) into `/decide`. For every event the service:
@@ -84,7 +85,7 @@ What this means for the design:
 | Dependencies | **None at runtime** | Nothing to break, fast cold start, a small image | — |
 | State | **In-process memory + JSONL write-ahead log** | ~100 ns access. Nights are short-lived and isolated. The WAL lets a restart rebuild the exact state deterministically | Redis/Postgres: a network hop, another component that can fail, race windows |
 | Topology | **Exactly one instance, one process** | Night state lives in memory. Spreading a night over instances would break ordering and the ledger | Autoscaling, cluster mode |
-| Rule compiler | **Deterministic parser built on RL §1.7 conventions** | No paid LLM API was available. Free tiers have rate limits and multi-second latency (compiling counts toward the 8 s limit) and would be an outside dependency for 48 h. The desk's conventions (fixed outcome words, fixed boundary words, typed values, explicit grouping words, features named by meaning) make the language parseable. Parsing takes under 1 ms, never changes between runs and costs nothing | LLM API (unavailable, slow, rate-limited), local model (too heavy for a 256 MB VM) |
+| Rule compiler | **Deterministic parser built on RL §1.7 conventions, with a Gemini fallback** | The desk's conventions (fixed outcome words, fixed boundary words, typed values, explicit grouping words, features named by meaning) make the language parseable. Parsing takes under 1 ms, never changes between runs and costs nothing. Only the free Gemini tier is available, and it is rate-limited, sometimes overloaded (503) and takes 1–6 s, so it is used **only** for texts the parser reports it could not fully read, with a strict time budget and validation (§10.3) | LLM as the primary compiler (slow, rate-limited, less exact), local model (too heavy for a 256 MB VM) |
 | Hosting | **Fly.io, region `sin`, 1 always-on machine, 1 GB volume** | Always on (`auto_stop_machines = "off"`), built-in HTTPS, health checks with restart, a persistent volume for the WAL, and the closest major region to Bangladesh. A 256 MB machine for the ~3-day window costs well under the $1 credit | Free tiers that sleep (timeouts mid-evaluation), serverless (no memory state), Cloudflare Workers (no in-process state) |
 | Deploy path | **GitHub Actions running flyctl** | Windows Application Control on the dev PC blocks `flyctl.exe`. The CI runner does test → deploy → smoke test on every push to `main` | Local flyctl (blocked by policy) |
 
@@ -255,9 +256,31 @@ Every `f.*` and built-in keyword that an **enabled** rule of the live ruleset re
    - **Event fields**: amount, segment (plain words such as "elderly" → `ELDERLY`), age band ("aged 60 or more" → `"60+"`), account age, last active, average monthly, rail ("sent by RTGS"), memo, merchant category/country/id, entry mode ("online", "point of sale"), biller category, agent, payee bank/name/account, card/device ids, event type ("it is an MFS cash-out"), geo ("made in "Dhaka"").
 7. **Values**: `«qN»` → string, "the number N" → number, "the string "7000"" → string, `true/false/null`, integers (negative allowed), enum plain words → the enum value. Booleans said as a statement ("it's a transfer to a payee they have never paid before") → `eq true`, and the negated form ("outside the home city") → `eq false`.
 
+8. **Self-check.** The parser records an *issue* whenever it is unsure: a clause it could not map (`unknown:`), a number read as the amount only because of the subject ("it is 500 or more"), no decision word, no reason, no stop/continue words, or an empty condition the text did not announce. A clause that is clearly *not in the table* (for example failed logins over 50 minutes, where the table only has 20/25/30/45/60, or card payments counted per account) is not an issue: it becomes an `undefined:` fact that reads as missing, as RL §1.6 item 5 requires.
+
 ### 10.2 Verified output
 
-The three N0 rules compile to exactly the trees printed in RL §1.7. Seventy-four more cases, one or more for every feature in the table plus many structures and outcome orders, are in [docs/TEST_CASES.md](TEST_CASES.md). Use `node tools/compile.ts "<text>"` to inspect any text.
+The three N0 rules compile to exactly the trees printed in RL §1.7. 191 more texts are tested, all listed in [docs/TEST_CASES.md](TEST_CASES.md):
+- 74 in the first corpus, one or more for every feature in the table, plus many structures and outcome orders;
+- 117 in a second corpus written afterwards: every keyword in new wording, outcome-first and two-sentence forms, typed values ("the number 1", "the string "7000""), negations, booleans, event types, deep nesting, and wording taken from the keyword table's Meaning column ("the customer's SIM card was replaced", "what the merchant sells").
+
+The parser alone reads all 117 exactly and confidently. Use `node tools/compile.ts "<text>"` to inspect any text.
+
+### 10.3 Gemini fallback ([src/llm.ts](../src/llm.ts))
+
+| Aspect | Behaviour |
+|---|---|
+| When | Only for an enabled rule whose text has a parser issue (§10.1 step 8), and only once per distinct text: answers are cached in memory and on disk |
+| Keys | `GEMINI_API_KEYS` (comma-separated), from the environment only; never logged, never in the repo or image. Keys are used **serially**: the current key is used until it fails or is rate-limited, then the next one; the next call starts from the key that last worked |
+| Models | `gemini-3.5-flash`, then `gemini-3.5-flash-lite` on the same key (`GEMINI_MODELS` to change), temperature 0, JSON output, minimal thinking |
+| Failures | 403/401 (key revoked or project suspended): key disabled for 10 min. 429: that key+model rests for the server's `retryDelay`. 503 "high demand": 2 s rest. Timeout: next attempt immediately. 404 model: model dropped |
+| Time | One attempt at most 3.5 s, all attempts together at most 6 s. During that time the night's later events wait in seq order (other nights are unaffected), so they still answer within the 8 s limit. The `RULES_UPDATE` itself is acknowledged at once |
+| Trust | The answer is accepted only if every fact is a keyword of the table (or `unknown`), every feature window and every number appears in the text, every string is quoted in the text or is a published enum value, and the shape, operators, decision and reason are valid. The parser keeps the outcome parts it read with certainty (they use fixed words); the model supplies the condition |
+| If it fails | The parser's own result is used, exactly as without the fallback. Nothing gets worse |
+| Restarts | Validated answers are appended to `llm-cache.jsonl` next to the WAL and loaded before the WAL is replayed, so a restart rebuilds the same rules without calling Gemini |
+| Visibility | `GET /status/llm` shows each key by number (ready / cooling-down / disabled, last error), calls, successes and rejections; the keys themselves are never shown. Problems are also logged as `[llm] …` |
+
+Measured live: the model's answer matched the expected rule every time it answered (19/19), in 1.3–6 s. The free tier also returned 503 "high demand", rate limits and slow replies, which is why it is a fallback with a hard budget, not the primary compiler.
 
 ---
 
@@ -274,7 +297,7 @@ The three N0 rules compile to exactly the trees printed in RL §1.7. Seventy-fou
 
 | Concern | Measure |
 |---|---|
-| Latency | Parse + validate + features + rules: well under 1 ms per event. Compiling a ruleset: under 1 ms. The only waits are deliberate (out-of-order ≤ 100 ms, gap 1.5 s) |
+| Latency | Parse + validate + features + rules: well under 1 ms per event. Compiling a ruleset: under 1 ms. The only waits are deliberate (out-of-order ≤ 100 ms, gap 1.5 s) and, only for a text the parser could not read, the Gemini fallback (at most 6 s, once per distinct text) |
 | Measured | 240 concurrent nights (3,180 deliveries) on one process: p50 89 ms, p99 546 ms (client-side, including the stress client's own queueing), max 1.9 s (a deliberate gap wait) |
 | 8 s limit | The gap wait is measured from the oldest blocked arrival, so it can't stack. Nothing else blocks |
 | Crashes | Every request is wrapped in try/catch, with a schema-valid fallback. `uncaughtException` and `unhandledRejection` are logged and the process keeps running. WAL restore covers restarts |
@@ -300,10 +323,12 @@ The three N0 rules compile to exactly the trees printed in RL §1.7. Seventy-fou
 |---|---|
 | Run locally | `node src/server.ts` (PORT 8080; `WAL_PATH=data/wal.jsonl` to persist) |
 | Test everything | `npm test` |
+| Check the Gemini keys live | `node --env-file=.env tools/check-llm.ts 8` (key states by number, agreement with expected rules), or `GET /status/llm` on the service |
 | Check the live service | `node tools/replay.ts Night_Watch_Night_0.json https://night-watch-rtn-2k27.fly.dev --fresh-session` |
 | Load test | `node tools/stress.ts https://night-watch-rtn-2k27.fly.dev 10` |
 | Redeploy | push to `main`, or Actions → test-and-deploy → Run workflow |
-| Configuration | `PORT`, `WAL_PATH`, `IDLE_EVICT_MS`, `REASON_MODE` (`all` default / `winning`) |
+| Configuration | `PORT`, `WAL_PATH`, `IDLE_EVICT_MS`, `REASON_MODE` (`all` default / `winning`), `GEMINI_API_KEYS`, `GEMINI_MODELS`, `GEMINI_THINKING` (`off` to disable), `LLM_BUDGET_MS` (6000), `LLM_CACHE_PATH` |
+| Gemini keys on Fly | GitHub repo secret `GEMINI_API_KEYS` (comma-separated); the workflow stores it as a Fly secret before each deploy. Locally: `.env` (git-ignored) and `node --env-file=.env src/server.ts` |
 
 ---
 
@@ -316,6 +341,9 @@ See [docs/TEST_CASES.md](TEST_CASES.md) for every case and every rule used. In s
 | Night 0 (public), plus a full duplicate replay | 7 deliveries ×2 | 0 mismatches |
 | Scenario nights (validation, ledger, freeze, capacity, internal, ordering, rush, features, built-ins, logic, isolation) | 11 nights, 152 deliveries | pass |
 | Compiler paraphrases + feature phrases + structures | 74 | pass |
+| Paraphrase corpus 2 (parser alone must be exact and confident) | 117 | pass |
+| Gemini fallback, offline with a mock (validation, serial rotation, waiting night, no keys) | 5 | pass |
+| Gemini fallback, live (`tools/check-llm.ts` + a live night through the server) | 19 answers | 19/19 matched; night decided correctly after a 2.7 s wait |
 | HTTP stress (20 copies of every night, concurrent) | 240 nights, 3,180 deliveries | 0 mismatches |
 | Crash/restart from WAL | Night 0 duplicates | 0 mismatches |
 
@@ -336,7 +364,9 @@ See [docs/TEST_CASES.md](TEST_CASES.md) for every case and every rule used. In s
 
 ## 16. Known limits and how to extend
 
-- **The compiler is rule-based.** Wording far outside the RL §1.7 conventions can mis-map a clause. Mitigations: an unmapped clause becomes a missing fact (it never invents values), and 77 wording tests (the 3 Night 0 rules plus 74 paraphrases) cover every feature and structure. To support a new phrasing, add the phrase to the relevant regex in `recognize()` / `typesIn()` / `aggIn()` and add a test case in `test/compiler*.test.ts`.
+- **The compiler is rule-based.** Wording far outside the RL §1.7 conventions can mis-map a clause. Mitigations: the parser reports what it is unsure of and asks the Gemini fallback (§10.3); an unmapped clause otherwise becomes a missing fact (it never invents values); and 194 wording tests (the 3 Night 0 rules plus 191 paraphrases) cover every keyword and structure.
+- **The Gemini free tier is unreliable** (suspended project on key #1, 503 high demand, rate limits, 1–6 s replies). The fallback has a hard 6 s budget; when it gets no trustworthy answer, the parser result is used.
+- **Replay edge case:** if the fallback failed for a text in one night and succeeded for the same text in a later night, a restart replays the first night with the later answer. This needs a fallback failure, a later success for the identical text and a restart, so it is very unlikely. To support a new phrasing, add the phrase to the relevant regex in `recognize()` / `typesIn()` / `aggIn()` and add a test case in `test/compiler*.test.ts`.
 - **A new feature keyword** is one line in `FEATURE_SPECS` (plus a filter tag in `FILTER_TAG` if it filters).
 - **Numbers above 2^53** would lose precision in `JSON.parse`. Taka amounts are far below that.
 - **Single instance by design.** Scaling out would split night state. Vertical headroom is large: one core handles roughly 100× the stated load.

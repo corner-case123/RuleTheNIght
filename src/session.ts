@@ -4,7 +4,10 @@ import { MONEY_IN, MONEY_OUT, ValidationError } from './validate.ts';
 import { parseTs } from './time.ts';
 import { FEATURES, BUILTINS, computeFeature, computeBuiltin, getPath, MISSING, type Ev } from './features.ts';
 import { evaluateRuleset, type CompiledRuleset } from './evaluator.ts';
-import { compileRuleset } from './compiler.ts';
+import { compileRulesetSmart } from './compiler.ts';
+
+/** True while the WAL is replayed at boot: rules then come from the parser and the persisted LLM cache only. */
+export const replayMode = { on: false };
 
 export interface Reply { status: number; body: any }
 
@@ -37,6 +40,9 @@ export class Session {
   history: Ev[] = [];
   bySeq = new Map<number, Ev>();
   ruleset: CompiledRuleset;
+  /** Set while an LLM compile for this night is running: later events of this night wait, in order. */
+  blocked = false;
+  private startLater: Promise<CompiledRuleset> | null = null;
 
   next = 1;
   done = new Map<number, { hash: string; reply: Reply }>();
@@ -55,7 +61,9 @@ export class Session {
       this.accounts.set(a.account_id, { customer_id: a.customer_id });
       this.available.set(a.account_id, a.balance);
     }
-    this.ruleset = compileRuleset(cfg.rules);
+    const c = compileRulesetSmart(cfg.rules, !replayMode.on);
+    this.ruleset = c.now;
+    this.startLater = c.later;
   }
 
   // ---------------------------------------------------------------- sequencer
@@ -79,7 +87,7 @@ export class Session {
   }
 
   private drain(): void {
-    while (this.pending.has(this.next)) {
+    while (!this.blocked && this.pending.has(this.next)) {
       const p = this.pending.get(this.next)!;
       this.pending.delete(this.next);
       let reply: Reply;
@@ -95,6 +103,7 @@ export class Session {
       this.next++;
     }
     if (this.gapTimer) { clearTimeout(this.gapTimer); this.gapTimer = null; }
+    if (this.blocked) return; // the gap clock restarts when the rules are ready
     if (this.pending.size > 0) {
       // The oldest blocked arrival decides how long we have already waited for the gap.
       let oldest = Infinity;
@@ -106,11 +115,19 @@ export class Session {
 
   private giveUp(): void {
     this.gapTimer = null;
+    if (this.blocked) return;
     if (this.pending.size === 0 || this.pending.has(this.next)) { this.drain(); return; }
     const minP = Math.min(...this.pending.keys());
     for (let s = this.next; s < minP; s++) { this.givenUp.add(s); this.onProcessed?.(this.id, s, null); }
     this.next = minP;
     this.drain();
+  }
+
+  /** Holds this night's later events until the LLM-assisted ruleset is ready (bounded by the LLM time budget). */
+  private awaitRules(p: Promise<CompiledRuleset>): void {
+    this.blocked = true;
+    p.then((rs) => { if (rs) this.ruleset = rs; }, (e) => console.error('rules wait failed', e))
+      .finally(() => { this.blocked = false; this.drain(); });
   }
 
   /** Replays a stored log line on boot (WAL). */
@@ -135,10 +152,16 @@ export class Session {
     let body: any;
     switch (ev.type) {
       case 'SESSION_START':
+        if (this.startLater && !replayMode.on) this.awaitRules(this.startLater);
+        this.startLater = null;
         body = ACK();
         break;
       case 'RULES_UPDATE':
-        try { this.ruleset = compileRuleset(ev.rules); } catch (e) { console.error('compile failed; keeping previous ruleset', e); }
+        try {
+          const c = compileRulesetSmart(ev.rules, !replayMode.on);
+          this.ruleset = c.now;
+          if (c.later) this.awaitRules(c.later);
+        } catch (e) { console.error('compile failed; keeping previous ruleset', e); }
         body = ACK();
         break;
       case 'ANALYST_VERDICT':

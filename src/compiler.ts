@@ -7,12 +7,15 @@
 //   4. protect multi-word operators and lists as tokens («gte 60», «in», «list3», «types:...», «missing»)
 //   5. recursive-descent over the structure words (both/either/all of these/N things/it is not the case that)
 //   6. each leaf clause -> fact keyword (signature matching against the keyword table) + operator + value
-// Anything the keyword table does not define becomes an `unknown:` fact, which always reads as missing.
+// A clause the table clearly does not define (e.g. an unlisted window) becomes an `undefined:` fact; a clause the
+// parser could not read becomes `unknown:`. Both read as missing. `unknown:` and missing outcome words are
+// reported as issues, and only then is the Gemini fallback (llm.ts) asked for the rule.
 
 import { FEATURE_SPECS, OUT4, type FeatureSpec } from './features.ts';
 import { finalizeRuleset, type Cond, type CompiledRule, type CompiledRuleset } from './evaluator.ts';
+import { llmCached, llmCompile, llmEnabled, type RuleOut } from './llm.ts';
 
-export interface ParsedRule { when: Cond; then: { decision: 'APPROVE' | 'HOLD' | 'DECLINE'; reason: string; freeze: boolean }; stop: boolean }
+export interface ParsedRule { when: Cond; then: { decision: 'APPROVE' | 'HOLD' | 'DECLINE'; reason: string; freeze: boolean }; stop: boolean; issues?: string[] }
 
 const REASONS: [RegExp, string][] = [
   [/account takeover/, 'ACCOUNT_TAKEOVER'],
@@ -26,19 +29,60 @@ const REASON_ALT = 'account takeover|mule activity|social engineering scam|card 
 
 const cache = new Map<string, ParsedRule>();
 
+/** Parser result for one text, with the LLM's validated answer substituted when the parser had issues. */
+function ruleFor(text: string): ParsedRule {
+  let p: ParsedRule;
+  try {
+    p = parseRuleText(text);
+  } catch (e) {
+    console.error('rule parse failed', e);
+    p = { when: { any: [] }, then: { decision: 'APPROVE', reason: 'NONE', freeze: false }, stop: false, issues: ['exception'] };
+  }
+  if (p.issues?.length) {
+    const l = llmCached(text);
+    if (l) return mergeLlm(p, l);
+  }
+  return p;
+}
+
+/** The parser keeps the outcome parts it read with certainty (they use fixed words); the LLM supplies the rest. */
+function mergeLlm(p: ParsedRule, l: RuleOut): ParsedRule {
+  const iss = new Set(p.issues ?? []);
+  const decision = iss.has('no-decision') ? l.then.decision : p.then.decision;
+  const reason = iss.has('no-reason') ? l.then.reason : p.then.reason;
+  const freeze = decision === 'DECLINE' && (iss.has('no-decision') ? l.then.freeze : p.then.freeze);
+  const stop = iss.has('no-stop-word') ? l.stop : p.stop;
+  return { when: l.when, then: { decision, reason, freeze }, stop };
+}
+
 export function compileRuleset(rs: any): CompiledRuleset {
   const rules: CompiledRule[] = [];
   for (const r of rs.rules ?? []) {
-    let p: ParsedRule;
-    try {
-      p = parseRuleText(String(r.text ?? ''));
-    } catch (e) {
-      console.error('rule parse failed', r.id, e);
-      p = { when: { any: [] }, then: { decision: 'APPROVE', reason: 'NONE', freeze: false }, stop: false };
-    }
+    const p = ruleFor(String(r.text ?? ''));
     rules.push({ id: r.id, priority: r.priority, enabled: r.enabled !== false, when: p.when, then: p.then, stop: p.stop, text: r.text });
   }
   return finalizeRuleset(rs.version, rs.default, rules);
+}
+
+/**
+ * `now`: the ruleset from the parser (and any cached LLM answers). `later`: present only when some enabled
+ * rule needs the LLM and no answer is cached yet; resolves (never rejects) to the improved ruleset.
+ */
+export function compileRulesetSmart(rs: any, allowLlm = true): { now: CompiledRuleset; later: Promise<CompiledRuleset> | null } {
+  const now = compileRuleset(rs);
+  if (!allowLlm || !llmEnabled()) return { now, later: null };
+  const need = new Set<string>();
+  for (const r of rs.rules ?? []) {
+    if (r.enabled === false) continue;
+    const text = String(r.text ?? '');
+    const p = ruleFor(text);
+    if (p.issues?.length && llmCached(text) === undefined) need.add(text);
+  }
+  if (need.size === 0) return { now, later: null };
+  const later = Promise.all([...need].map((t) => llmCompile(t)))
+    .then(() => compileRuleset(rs))
+    .catch((e) => { console.error('llm compile failed', e); return now; });
+  return { now, later };
 }
 
 // ------------------------------------------------------------------------------------------ entry
@@ -53,23 +97,38 @@ export function parseRuleText(text: string): ParsedRule {
   s = s.replace(/"([^"]*)"/g, (_m, q) => { quotes.push(q); return ` «q${quotes.length - 1}» `; });
   let l = s.toLowerCase().replace(/\s+/g, ' ').trim();
 
-  const then = extractOutcome(l);
+  const issues: string[] = [];
+  const then = extractOutcome(l, issues);
   const stop = /(don'?t|do not|never) (check|evaluate|look at) any (further|more|other|later) rules|no further rules/.test(l);
+  if (!stop && !/(keep|continue|carry on|go on) (checking|evaluating|looking at)/.test(l)) issues.push('no-stop-word');
   const cond = extractConditionText(l);
-  const ctx: Ctx = { quotes, lists: [] };
+  const ctx: Ctx = { quotes, lists: [], issues };
   const prot = protect(cond, ctx);
   const when = parseTop(prot, ctx);
-  const out: ParsedRule = { when, then, stop };
+  const unk = new Set<string>();
+  collectFactNames(when, unk);
+  for (const f of unk) if (f.startsWith('unknown:')) issues.push('unmapped: ' + f.slice(8, 90));
+  const isEmpty = ('all' in when && when.all.length === 0) || ('any' in when && when.any.length === 0);
+  if (isEmpty && !/empty list/.test(l)) issues.push('empty-condition');
+  const out: ParsedRule = { when, then, stop, issues };
   cache.set(text, out);
   return out;
 }
 
+function collectFactNames(c: Cond, out: Set<string>): void {
+  if ('all' in c) c.all.forEach((x) => collectFactNames(x, out));
+  else if ('any' in c) c.any.forEach((x) => collectFactNames(x, out));
+  else if ('not' in c) collectFactNames(c.not, out);
+  else out.add(c.fact);
+}
+
 // ------------------------------------------------------------------------------------------ outcome
-function extractOutcome(l: string): ParsedRule['then'] {
+function extractOutcome(l: string, issues: string[] = []): ParsedRule['then'] {
   const dm = [...l.matchAll(/\b(approve|approved|approving|hold|held|holding|decline|declined|declining)\b( it| this| the (?:payment|transaction|event|transfer))?/g)];
   const toD = (w: string) => (w.startsWith('appro') ? 'APPROVE' : w.startsWith('decl') ? 'DECLINE' : 'HOLD') as 'APPROVE' | 'HOLD' | 'DECLINE';
   let decision: 'APPROVE' | 'HOLD' | 'DECLINE' = 'APPROVE';
   if (dm.length) decision = toD((dm.find((m) => m[2]) ?? dm[dm.length - 1])[1]);
+  else issues.push('no-decision');
   let reason = 'NONE';
   const reasonHits: { idx: number; code: string; strong: boolean }[] = [];
   for (const [re, code] of REASONS) {
@@ -80,6 +139,7 @@ function extractOutcome(l: string): ParsedRule['then'] {
     }
   }
   if (reasonHits.length) reason = (reasonHits.find((h) => h.strong) ?? reasonHits[0]).code;
+  else issues.push('no-reason');
   const freeze = /freez\w*\s+(the|their|this|that)\s+account/.test(l);
   return { decision, reason, freeze };
 }
@@ -121,7 +181,7 @@ function cleanEdges(x: string): string {
 }
 
 // ------------------------------------------------------------------------------------------ protection
-interface Ctx { quotes: string[]; lists: string[][] }
+interface Ctx { quotes: string[]; lists: string[][]; issues?: string[] }
 
 const KIND = String.raw`(?:transfers?|mfs[ -]?cash-?outs?|cash-?outs?|card payments?|bill payments?|log-?ins?|login attempts?)`;
 const ART = String.raw`(?:(?:an?|the)\s+)?`;
@@ -487,7 +547,12 @@ function featureAtom(t: string, ctx: Ctx): Cond | null {
     // it describes something the table does not define. Customer and account are interchangeable
     // (each customer owns exactly one account), so that pair never counts as a mismatch.
     const pair = new Set([key, candidates[0].key]);
-    if (!(pair.has('customer') && pair.has('account'))) return { fact: `unknown:${t}`, op: 'eq', value: null };
+    if (!(pair.has('customer') && pair.has('account'))) return { fact: `undefined:${t}`, op: 'eq', value: null };
+  }
+  if (candidates.length === 0 && win !== null) {
+    // Same shape exists, only with other windows: the table defines no such window (RL §1.6 item 5).
+    const shape = FEATURE_SPECS.filter((s) => s.agg === agg && sameTypes(s) && (FILTER_TAG[s.name] ?? null) === tag);
+    if (shape.length && !shape.some((s) => s.windowMin === win)) return { fact: `undefined:${t}`, op: 'eq', value: null };
   }
   if (candidates.length !== 1) return { fact: `unknown:${t}`, op: 'eq', value: null };
   const name = candidates[0].name;
@@ -525,6 +590,11 @@ function recognize(t: string, ctx: Ctx): Cond {
     && !windowIn(t)) {
     return boolAtom('counterparty.is_new', t, ctx, false);
   }
+  // The positive form: a payee already paid before is "not new".
+  if (/(?:payee|recipient)\b.*\b(?:has|have|had|already)\s+(?:already\s+)?(?:paid|sent\s+(?:money\s+)?to)\s+(?:them\s+|it\s+)?before|paid (?:this|that|the) payee before|(?:known|existing|familiar) payee|payee (?:is|was) not new/.test(t)
+    && !windowIn(t)) {
+    return boolAtom('counterparty.is_new', t, ctx, true);
+  }
   if (/\bbalance\b|could still spend|can still spend|available (?:funds|money|amount)|spendable|left to spend/.test(t)) {
     return numAtom('account.balance', t, ctx);
   }
@@ -542,7 +612,13 @@ function recognize(t: string, ctx: Ctx): Cond {
   // --- history features
   const feat = featureAtom(t, ctx);
   if (feat) return feat;
+  if (/password (?:was )?reset|reset (?:of|their|the) password|password-reset/.test(t) && /(?:latest|last|most recent)/.test(t)
+    && /method|done (?:by|through|via|with|using)|(?:by|through|via|using) «q|«(?:in|notin|neq|contains|missing)/.test(t)) {
+    return enumAtom('f.last_reset_method', t, ctx, (w) => w);
+  }
   // --- event fields
+  if (/\bsalary\b|employer|paid (?:the|their) salary/.test(t) && /«q\d+»|«(?:in|notin|neq|contains|missing)/.test(t)) return enumAtom('event.source', t, ctx, (w) => w);
+  if (/remittance|from abroad|source country|country (?:it|the money) came from/.test(t) && /«q\d+»|«(?:in|notin|neq|contains|missing)/.test(t)) return enumAtom('event.source_country', t, ctx, (w) => w);
   if (/monthly|per month|a month/.test(t) && /average|usual|typical|normally/.test(t)) return numAtom('event.customer.avg_monthly_out', t, ctx);
   if (/account (?:was )?opened|account age|age of (?:the|their) account|account is .*days? old|opened .*days? ago|days since .*opened|account has existed|account has been open/.test(t)) return numAtom('event.customer.account_age_days', t, ctx);
   if (/last active|inactive|dormant|last activity|been active|last (?:used|seen)|since (?:they|the customer) (?:were|was) last/.test(t)) return numAtom('event.customer.last_active_days', t, ctx);
@@ -561,7 +637,7 @@ function recognize(t: string, ctx: Ctx): Cond {
   if (/merchant/.test(t) && /country/.test(t)) return enumAtom('event.merchant.country', t, ctx, (w) => w);
   if (/merchant/.test(t)) return enumAtom('event.merchant.id', t, ctx, (w) => w);
   if (/entry mode|\bonline\b|point of sale|\bpos\b|in person|card[- ]present/.test(t)) return enumAtom('event.entry_mode', t, ctx, ENTRY, ENTRY(t));
-  if (/biller|bill category|kind of bill|type of bill|bill type|what (?:kind|sort) of bill/.test(t)) return enumAtom('event.biller_category', t, ctx, (w) => w);
+  if (/biller|bill category|kind of bill|type of bill|bill type|what (?:kind|sort) of bill|\bbill (?:is|was) (?:for|an?)\b|\bbill for\b/.test(t)) return enumAtom('event.biller_category', t, ctx, (w) => w);
   if (/\bagent\b/.test(t)) return enumAtom('event.agent_id', t, ctx, (w) => w);
   if (/payee'?s? bank|bank of the payee|recipient'?s? bank|counterparty'?s? bank|\bbank\b/.test(t)) return enumAtom('event.counterparty.bank', t, ctx, (w) => w);
   if (/payee'?s? name|name of the payee|recipient'?s? name|payee is (?:called|named)|\bnamed\b/.test(t)) return enumAtom('event.counterparty.name', t, ctx, (w) => w);
@@ -584,8 +660,10 @@ function recognize(t: string, ctx: Ctx): Cond {
   if (/\bgeo\b|location|\bcity\b|district|\bplace\b|(?:made|done|initiated|sent|happened|took place|originated|came) (?:from|in)\b|\bfrom «q|\bin «q/.test(t)) {
     return enumAtom('event.geo', t, ctx, (w) => w);
   }
-  if (/\bamount\b|\btaka\b|\btk\b|\bbdt\b|\bworth\b|for «(?:gte|lte|gt|lt)/.test(t)
-    || (/«(?:gte|lte|gt|lt) -?\d+»/.test(t) && /^(?:it|this|the (?:payment|transfer|transaction|cash-?out|mfs cash-?out|card payment|bill payment|bill))\b/.test(t))) {
+  if (/\bamount\b|\btaka\b|\btk\b|\bbdt\b|\bworth\b|for «(?:gte|lte|gt|lt)/.test(t)) return numAtom('event.amount', t, ctx);
+  if (/«(?:gte|lte|gt|lt) -?\d+»/.test(t) && /^(?:it|this|the (?:payment|transfer|transaction|cash-?out|mfs cash-?out|card payment|bill payment|bill))\b/.test(t)) {
+    // Only the subject suggests the amount: keep the guess, but let the fallback confirm it.
+    ctx.issues?.push('guessed amount: ' + t.slice(0, 80));
     return numAtom('event.amount', t, ctx);
   }
   if (/\bsucce|login (?:worked|failed)/.test(t)) return boolAtom('event.success', t, ctx, /fail|not succe|unsucce/.test(t));

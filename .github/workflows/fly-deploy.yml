@@ -1,5 +1,6 @@
 # Test, then deploy to Fly.io (flyctl runs on GitHub's runner; nothing needs installing locally).
 # One-time setup: add repository secret FLY_API_TOKEN (Fly dashboard -> Tokens -> create an org token).
+# Optional: repository secret GEMINI_API_KEYS (comma-separated) enables the Gemini fallback for rule texts.
 name: test-and-deploy
 on:
   push:
@@ -27,6 +28,15 @@ jobs:
         run: |
           flyctl apps list --json | grep -q "\"$APP\"" || flyctl apps create "$APP"
           flyctl volumes list -a "$APP" --json | grep -q '"nw_data"' || flyctl volumes create nw_data -a "$APP" -r sin -s 1 -y
+      - name: Pass the Gemini keys to the app as a Fly secret (never in the repo or the image)
+        env:
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+        run: |
+          if [ -n "$GEMINI_API_KEYS" ]; then
+            flyctl secrets set GEMINI_API_KEYS="$GEMINI_API_KEYS" -a "$APP" --stage
+          else
+            echo "GEMINI_API_KEYS is not set: the service runs with the deterministic parser only"
+          fi
       - name: Deploy (single machine, never scaled out)
         run: flyctl deploy --remote-only --ha=false -a "$APP" --wait-timeout 300
       - name: Keep exactly one machine
