@@ -10,7 +10,7 @@ A single Node.js 24 process holds each night's state in memory and processes eve
 | Check | Result |
 |---|---|
 | Public Night 0 | 7/7 responses, every graded field matches |
-| Automated tests | 208/208 pass |
+| Automated tests | 210/210 pass |
 | Extra rule paraphrases (parser alone) | 117/117 exact |
 | Gemini fallback, live | 19/19 answers matched the expected rule |
 | HTTP stress (240 concurrent nights, 3,180 deliveries) | 0 mismatches |
@@ -43,7 +43,7 @@ npm start                   # http://localhost:8080
 ## Verify
 
 ```bash
-npm test                                                        # 208 tests (scenarios, Night 0, compiler, paraphrases, fallback)
+npm test                                                        # 210 tests (scenarios, Night 0, compiler, paraphrases, fallback)
 npm run typecheck
 node tools/replay.ts Night_Watch_Night_0.json http://localhost:8080 --fresh-session
 node tools/stress.ts http://localhost:8080 20                   # 20 copies of every night, concurrently

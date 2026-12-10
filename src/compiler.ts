@@ -52,7 +52,9 @@ function mergeLlm(p: ParsedRule, l: RuleOut): ParsedRule {
   const reason = iss.has('no-reason') ? l.then.reason : p.then.reason;
   const freeze = decision === 'DECLINE' && (iss.has('no-decision') ? l.then.freeze : p.then.freeze);
   const stop = iss.has('no-stop-word') ? l.stop : p.stop;
-  return { when: l.when, then: { decision, reason, freeze }, stop };
+  // Outcome-only issues: the parser read the whole condition with confidence, so keep it.
+  const condIssue = [...iss].some((i) => !/^no-(?:decision|reason|stop-word)$/.test(i));
+  return { when: condIssue ? l.when : p.when, then: { decision, reason, freeze }, stop };
 }
 
 export function compileRuleset(rs: any): CompiledRuleset {

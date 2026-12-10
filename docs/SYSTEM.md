@@ -3,7 +3,7 @@
 Real-time bank rule engine for the *Byte City AI Hackathon, Mission 01 (RUET CSE Fest 2K27)*.
 Sources: *Night Watch Problem Statement* (PS §n), *Night Watch Rule Language* (RL §n), `Night_Watch_Night_0.json` (N0).
 
-**Status of this build:** Night 0 passes (every field). 208/208 automated tests pass, including 117 extra rule paraphrases that the parser reads exactly on its own. 240 nights replayed concurrently over HTTP (3,180 deliveries) give 0 mismatches. Restart from the write-ahead log gives identical answers. A Gemini fallback (§10.3) translates any rule text the parser cannot fully read; every live answer it gave in testing matched the expected rule.
+**Status of this build:** Night 0 passes (every field). 210/210 automated tests pass, including 117 extra rule paraphrases that the parser reads exactly on its own. 240 nights replayed concurrently over HTTP (3,180 deliveries) give 0 mismatches. Restart from the write-ahead log gives identical answers. A Gemini fallback (§10.3) translates any rule text the parser cannot fully read; every live answer it gave in testing matched the expected rule.
 
 ---
 
@@ -342,7 +342,7 @@ See [docs/TEST_CASES.md](TEST_CASES.md) for every case and every rule used. In s
 | Scenario nights (validation, ledger, freeze, capacity, internal, ordering, rush, features, built-ins, logic, isolation) | 11 nights, 152 deliveries | pass |
 | Compiler paraphrases + feature phrases + structures | 74 | pass |
 | Paraphrase corpus 2 (parser alone must be exact and confident) | 117 | pass |
-| Gemini fallback, offline with a mock (validation, serial rotation, waiting night, no keys) | 5 | pass |
+| Gemini fallback, offline with a mock (validation, serial rotation, waiting night, no keys, watchdog, outcome-only merge) | 7 | pass |
 | Gemini fallback, live (`tools/check-llm.ts` + a live night through the server) | 19 answers | 19/19 matched; night decided correctly after a 2.7 s wait |
 | HTTP stress (20 copies of every night, concurrent) | 240 nights, 3,180 deliveries | 0 mismatches |
 | Crash/restart from WAL | Night 0 duplicates | 0 mismatches |

@@ -59,6 +59,7 @@ export function configureLlmFromEnv(): void {
 }
 
 export const llmEnabled = (): boolean => cfg.keys.length > 0;
+export const llmBudgetMs = (): number => cfg.budgetMs;
 export const llmCached = (text: string): RuleOut | null | undefined => cache.get(text);
 export function resetLlmCache(): void { cache.clear(); inflight.clear(); }
 

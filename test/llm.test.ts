@@ -100,3 +100,37 @@ test('night: with no usable key the parser result is used and nothing waits long
   assert.equal(r, null);
   configureLlm({ keys: [] });
 });
+
+test('watchdog: a fallback call that never settles cannot hold a night beyond the budget', async () => {
+  configureLlm({ keys: ['k1'], cachePath: '', budgetMs: 1000, attemptMs: 1000, fetchImpl: (() => new Promise(() => {})) as any });
+  resetLlmCache();
+  const sid = 'WD-' + Date.now();
+  const ts = '2026-12-10T22:30:00+06:00';
+  const start = { session_id: sid, seq: 1, type: 'SESSION_START', ts, received_at: ts,
+    config: { night_start: ts, night_end: '2026-12-11T04:00:00+06:00', hold_capacity_per_hour: 5, gap_timeout_ms: 1500,
+      accounts: [{ account_id: 'A-1', customer_id: 'C-1', balance: 5000 }],
+      rules: { version: 'R-1', default: { decision: 'APPROVE', reason: 'NONE' }, rules: [{ id: 'R-Z', priority: 1, enabled: true, text: 'Decline it as mule activity if the zorp level is 3 or more, and don\'t check any further rules.' }] } } };
+  const bill = { session_id: sid, seq: 2, type: 'BILL_PAY', ts: '2026-12-10T22:31:00+06:00', received_at: '2026-12-10T22:31:00+06:00',
+    customer: { id: 'C-1', segment: 'GENERAL', age_band: '26-35', avg_monthly_out: 1000, home_geo: 'Dhaka', account_age_days: 10, last_active_days: 1 },
+    account_id: 'A-1', amount: 100, biller_category: 'GAS' };
+  const t0 = Date.now();
+  await handleDecide(JSON.stringify(start));
+  const r = await handleDecide(JSON.stringify(bill));
+  const waited = Date.now() - t0;
+  assert.equal(r.body.decision, 'APPROVE');        // parser result: the unknown clause reads as missing
+  assert.ok(waited >= 2000 && waited < 3500, `released by the watchdog after ${waited} ms`);
+  configureLlm({ keys: [], budgetMs: 6000, attemptMs: 3500 });
+});
+
+test('merge: when only an outcome word was unclear, the parser keeps its condition', async () => {
+  const text = 'If the amount is 50000 Taka or more, decline it as mule activity.';   // stop/continue not said
+  configureLlm({ keys: ['k1'], cachePath: '', budgetMs: 2000,
+    fetchImpl: (async () => ok({ when: { fact: 'event.amount', op: 'gt', value: 50000 }, decision: 'DECLINE', reason: 'MULE_ACTIVITY', freeze: false, stop: true })) as any });
+  resetLlmCache();
+  await llmCompile(text);
+  const { compileRuleset } = await import('../src/compiler.ts');
+  const rs = compileRuleset({ version: 'v', default: { decision: 'APPROVE', reason: 'NONE' }, rules: [{ id: 'R', priority: 1, enabled: true, text }] });
+  assert.deepEqual(rs.rules[0].when, { fact: 'event.amount', op: 'gte', value: 50000 });
+  assert.equal(rs.rules[0].stop, true);
+  configureLlm({ keys: [] });
+});

@@ -5,6 +5,7 @@ import { parseTs } from './time.ts';
 import { FEATURES, BUILTINS, computeFeature, computeBuiltin, getPath, MISSING, type Ev } from './features.ts';
 import { evaluateRuleset, type CompiledRuleset } from './evaluator.ts';
 import { compileRulesetSmart } from './compiler.ts';
+import { llmBudgetMs } from './llm.ts';
 
 /** True while the WAL is replayed at boot: rules then come from the parser and the persisted LLM cache only. */
 export const replayMode = { on: false };
@@ -126,8 +127,12 @@ export class Session {
   /** Holds this night's later events until the LLM-assisted ruleset is ready (bounded by the LLM time budget). */
   private awaitRules(p: Promise<CompiledRuleset>): void {
     this.blocked = true;
-    p.then((rs) => { if (rs) this.ruleset = rs; }, (e) => console.error('rules wait failed', e))
-      .finally(() => { this.blocked = false; this.drain(); });
+    let settled = false;
+    const release = () => { if (settled) return; settled = true; clearTimeout(watchdog); this.blocked = false; this.drain(); };
+    // Watchdog: the LLM budget already bounds the wait; this only guards against a promise that never settles.
+    // A late answer after it fires is ignored for this night, so its decisions stay consistent.
+    const watchdog = setTimeout(release, llmBudgetMs() + 1500);
+    p.then((rs) => { if (!settled && rs) this.ruleset = rs; }, (e) => console.error('rules wait failed', e)).finally(release);
   }
 
   /** Replays a stored log line on boot (WAL). */
