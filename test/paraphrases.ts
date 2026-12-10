@@ -148,3 +148,21 @@ export const PARAPHRASES_MEANING: Para[] = [
   h('the customer is aged 18-25', L('event.customer.age_band', 'eq', '18-25')),
   h('the card was used online', L('event.entry_mode', 'eq', 'ONLINE')),
 ];
+
+// ---- structure stress: quotes containing grouping words and commas, Bangla, nested groups inside lists
+export const PARAPHRASES_STRUCT: Para[] = [
+  h('the memo contains any of these, ignoring case: "cash and carry", "either way", "gift, urgent"', L('event.memo', 'contains_any', ['cash and carry', 'either way', 'gift, urgent'])),
+  h('the payee\'s name is "Both & Sons, Ltd"', L('event.counterparty.name', 'eq', 'Both & Sons, Ltd')),
+  h('the memo contains any of these, ignoring case: "টাকা", "পুরস্কার"', L('event.memo', 'contains_any', ['টাকা', 'পুরস্কার'])),
+  { text: 'Decline it as a social engineering scam when three things come together: the customer is aged 60 or more; either the memo contains any of these, ignoring case: "prize", "lottery" or the payee\'s name contains any of these, ignoring case: "agent"; and it is not the case that the payee\'s bank is one of these: "Sonali Bank", "Janata Bank". Don\'t check any further rules.',
+    when: { all: [L('event.customer.age_band', 'eq', '60+'), { any: [L('event.memo', 'contains_any', ['prize', 'lottery']), L('event.counterparty.name', 'contains_any', ['agent'])] }, { not: L('event.counterparty.bank', 'in', ['Sonali Bank', 'Janata Bank']) }] },
+    decision: 'DECLINE', reason: 'SOCIAL_ENGINEERING_SCAM', freeze: false, stop: true },
+  { text: 'If any one of these is true: both the amount is 10000 Taka or more and it is sent by NPSB; both the amount is 5000 Taka or more and the customer is a student, then hold it for the analysts as mule activity, and keep checking the rest.',
+    when: { any: [{ all: [L('event.amount', 'gte', 10000), L('event.rail', 'eq', 'NPSB')] }, { all: [L('event.amount', 'gte', 5000), L('event.customer.segment', 'eq', 'STUDENT')] }] }, decision: 'HOLD', reason: 'MULE_ACTIVITY', freeze: false, stop: false },
+  { text: 'Hold it for the analysts as card testing, and keep checking the rest, if the same card made 3 or more card payments of 100 Taka or less in the 10 minutes before this one.',
+    when: L('f.small_card_10m', 'gte', 3), decision: 'HOLD', reason: 'CARD_TESTING', freeze: false, stop: false },
+  h('the hour on a Dhaka clock when it happened is none of these: 9, 10, 11, 12', L('txn.hour', 'not_in', [9, 10, 11, 12])),
+  h('the customer was last active 365 days or more before tonight and the amount is 20000 Taka or more', { all: [L('event.customer.last_active_days', 'gte', 365), L('event.amount', 'gte', 20000)] }),
+  d('it is not the case that the customer\'s latest successful login was 1440 minutes ago or less', { not: L('f.mins_since_login', 'lte', 1440) }),
+  { text: 'Approve it with no fraud reason when the payee\'s account is one of these: "A-200", "A-201", and don\'t check any further rules.', when: L('event.counterparty.account_id', 'in', ['A-200', 'A-201']), decision: 'APPROVE', reason: 'NONE', freeze: false, stop: true },
+];

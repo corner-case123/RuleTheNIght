@@ -3,7 +3,7 @@
 Real-time bank rule engine for the *Byte City AI Hackathon, Mission 01 (RUET CSE Fest 2K27)*.
 Sources: *Night Watch Problem Statement* (PS §n), *Night Watch Rule Language* (RL §n), `Night_Watch_Night_0.json` (N0).
 
-**Status of this build:** Night 0 passes (every field). 210/210 automated tests pass, including 117 extra rule paraphrases that the parser reads exactly on its own. 240 nights replayed concurrently over HTTP (3,180 deliveries) give 0 mismatches. Restart from the write-ahead log gives identical answers. A Gemini fallback (§10.3) translates any rule text the parser cannot fully read; every live answer it gave in testing matched the expected rule.
+**Status of this build:** Night 0 passes (every field). 220/220 automated tests pass, including 127 extra rule paraphrases that the parser reads exactly on its own. 240 nights replayed concurrently over HTTP (3,180 deliveries) give 0 mismatches. Restart from the write-ahead log gives identical answers. A Gemini fallback (§10.3) translates any rule text the parser cannot fully read; every live answer it gave in testing matched the expected rule.
 
 ---
 
@@ -260,11 +260,11 @@ Every `f.*` and built-in keyword that an **enabled** rule of the live ruleset re
 
 ### 10.2 Verified output
 
-The three N0 rules compile to exactly the trees printed in RL §1.7. 191 more texts are tested, all listed in [docs/TEST_CASES.md](TEST_CASES.md):
+The three N0 rules compile to exactly the trees printed in RL §1.7. 201 more texts are tested, all listed in [docs/TEST_CASES.md](TEST_CASES.md):
 - 74 in the first corpus, one or more for every feature in the table, plus many structures and outcome orders;
-- 117 in a second corpus written afterwards: every keyword in new wording, outcome-first and two-sentence forms, typed values ("the number 1", "the string "7000""), negations, booleans, event types, deep nesting, and wording taken from the keyword table's Meaning column ("the customer's SIM card was replaced", "what the merchant sells").
+- 127 in a second corpus written afterwards: every keyword in new wording, outcome-first and two-sentence forms, typed values ("the number 1", "the string "7000""), negations, booleans, event types, deep nesting, quotes that contain "and", "either" and commas, Bangla, and wording taken from the keyword table's Meaning column ("the customer's SIM card was replaced", "what the merchant sells").
 
-The parser alone reads all 117 exactly and confidently. Use `node tools/compile.ts "<text>"` to inspect any text.
+The parser alone reads all 127 exactly and confidently. Use `node tools/compile.ts "<text>"` to inspect any text.
 
 ### 10.3 Gemini fallback ([src/llm.ts](../src/llm.ts))
 
@@ -341,7 +341,7 @@ See [docs/TEST_CASES.md](TEST_CASES.md) for every case and every rule used. In s
 | Night 0 (public), plus a full duplicate replay | 7 deliveries ×2 | 0 mismatches |
 | Scenario nights (validation, ledger, freeze, capacity, internal, ordering, rush, features, built-ins, logic, isolation) | 11 nights, 152 deliveries | pass |
 | Compiler paraphrases + feature phrases + structures | 74 | pass |
-| Paraphrase corpus 2 (parser alone must be exact and confident) | 117 | pass |
+| Paraphrase corpus 2 (parser alone must be exact and confident) | 127 | pass |
 | Gemini fallback, offline with a mock (validation, serial rotation, waiting night, no keys, watchdog, outcome-only merge) | 7 | pass |
 | Gemini fallback, live (`tools/check-llm.ts` + a live night through the server) | 19 answers | 19/19 matched; night decided correctly after a 2.7 s wait |
 | HTTP stress (20 copies of every night, concurrent) | 240 nights, 3,180 deliveries | 0 mismatches |
@@ -364,7 +364,7 @@ See [docs/TEST_CASES.md](TEST_CASES.md) for every case and every rule used. In s
 
 ## 16. Known limits and how to extend
 
-- **The compiler is rule-based.** Wording far outside the RL §1.7 conventions can mis-map a clause. Mitigations: the parser reports what it is unsure of and asks the Gemini fallback (§10.3); an unmapped clause otherwise becomes a missing fact (it never invents values); and 194 wording tests (the 3 Night 0 rules plus 191 paraphrases) cover every keyword and structure.
+- **The compiler is rule-based.** Wording far outside the RL §1.7 conventions can mis-map a clause. Mitigations: the parser reports what it is unsure of and asks the Gemini fallback (§10.3); an unmapped clause otherwise becomes a missing fact (it never invents values); and 204 wording tests (the 3 Night 0 rules plus 201 paraphrases) cover every keyword and structure.
 - **The Gemini free tier is unreliable** (suspended project on key #1, 503 high demand, rate limits, 1–6 s replies). The fallback has a hard 6 s budget; when it gets no trustworthy answer, the parser result is used.
 - **Replay edge case:** if the fallback failed for a text in one night and succeeded for the same text in a later night, a restart replays the first night with the later answer. This needs a fallback failure, a later success for the identical text and a restart, so it is very unlikely. To support a new phrasing, add the phrase to the relevant regex in `recognize()` / `typesIn()` / `aggIn()` and add a test case in `test/compiler*.test.ts`.
 - **A new feature keyword** is one line in `FEATURE_SPECS` (plus a filter tag in `FILTER_TAG` if it filters).
