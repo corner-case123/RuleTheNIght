@@ -1,0 +1,20 @@
+{
+  "name": "night-watch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Night Watch real-time rule engine (RUET CSE Fest 2K27 Byte City AI Hackathon)",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "replay": "node tools/replay.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}

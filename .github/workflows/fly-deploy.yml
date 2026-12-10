@@ -1,0 +1,43 @@
+# Test, then deploy to Fly.io (flyctl runs on GitHub's runner; nothing needs installing locally).
+# One-time setup: add repository secret FLY_API_TOKEN (Fly dashboard -> Tokens -> create an org token).
+name: test-and-deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: deploy
+env:
+  APP: night-watch-rtn-2k27
+  FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node --test test/*.test.ts
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Create app and volume on first run
+        run: |
+          flyctl apps list --json | grep -q "\"$APP\"" || flyctl apps create "$APP"
+          flyctl volumes list -a "$APP" --json | grep -q '"nw_data"' || flyctl volumes create nw_data -a "$APP" -r sin -s 1 -y
+      - name: Deploy (single machine, never scaled out)
+        run: flyctl deploy --remote-only --ha=false -a "$APP" --wait-timeout 300
+      - name: Keep exactly one machine
+        run: flyctl scale count 1 -a "$APP" -y
+      - name: Smoke test
+        run: |
+          sleep 5
+          curl -fsS "https://$APP.fly.dev/health"
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Replay Night 0 and the stress suite against the live URL
+        run: |
+          node tools/replay.ts Night_Watch_Night_0.json "https://$APP.fly.dev" --fresh-session
+          node tools/stress.ts "https://$APP.fly.dev" 3

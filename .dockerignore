@@ -1,0 +1,9 @@
+node_modules
+test
+tools
+docs
+data
+*.pdf
+*.json
+!package.json
+.git
