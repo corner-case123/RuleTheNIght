@@ -1,0 +1,543 @@
+{
+ "night": "S2-ledger",
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T22:00:00+06:00",
+    "received_at": "2026-12-10T22:00:01+06:00",
+    "config": {
+     "night_start": "2026-12-10T22:00:00+06:00",
+     "night_end": "2026-12-11T03:30:00+06:00",
+     "hold_capacity_per_hour": 10,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 10000
+      }
+     ],
+     "rules": {
+      "version": "R1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-H",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the amount is 5000 Taka or more, hold it for the analysts as a social engineering scam, and keep checking the rest."
+       }
+      ]
+     }
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 2,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:01:00+06:00",
+    "received_at": "2026-12-10T22:01:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 3000,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 7000,
+    "facts": {}
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 3,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:02:00+06:00",
+    "received_at": "2026-12-10T22:02:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 8000,
+    "card_id": "K-1",
+    "merchant": {
+     "id": "M-1",
+     "category": "GROCERY",
+     "country": "BD"
+    },
+    "entry_mode": "POS"
+   },
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 7000
+   },
+   "wave": "seq",
+   "note": "8000 > 7000 available"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 4,
+    "type": "SALARY_CREDIT",
+    "ts": "2026-12-10T22:03:00+06:00",
+    "received_at": "2026-12-10T22:03:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 5000,
+    "source": "ACME"
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 12000
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 5,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:04:00+06:00",
+    "received_at": "2026-12-10T22:04:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 6000,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "R-H"
+    ],
+    "actions": [],
+    "balance_after": 6000,
+    "facts": {}
+   },
+   "wave": "seq",
+   "note": "HOLD reserves 6000"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 6,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:01+06:00",
+    "ref_seq": 5,
+    "verdict": "LEGIT"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq",
+   "note": "LEGIT captures: balance stays 6000"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 7,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:06:00+06:00",
+    "received_at": "2026-12-10T22:06:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 5000,
+    "biller_category": "ELECTRICITY"
+   },
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "R-H"
+    ],
+    "actions": [],
+    "balance_after": 1000,
+    "facts": {}
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 8,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:01+06:00",
+    "ref_seq": 7,
+    "verdict": "FRAUD"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq",
+   "note": "FRAUD releases 5000"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 9,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:08:00+06:00",
+    "received_at": "2026-12-10T22:08:01+06:00",
+    "ref_seq": 7,
+    "verdict": "FRAUD"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq",
+   "note": "repeated verdict: no effect"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 10,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:09:00+06:00",
+    "received_at": "2026-12-10T22:09:01+06:00",
+    "ref_seq": 2,
+    "verdict": "FRAUD"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq",
+   "note": "verdict on an approved event: no money effect"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 11,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:10:00+06:00",
+    "received_at": "2026-12-10T22:10:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 6000,
+    "agent_id": "G-1",
+    "geo": "Dhaka"
+   },
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "R-H"
+    ],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {}
+   },
+   "wave": "seq",
+   "note": "available == amount is allowed"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 12,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:11:00+06:00",
+    "received_at": "2026-12-10T22:11:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 1,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 13,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:12:00+06:00",
+    "received_at": "2026-12-10T22:12:01+06:00",
+    "ref_seq": 11,
+    "verdict": "LEGIT"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 14,
+    "type": "REMITTANCE_IN",
+    "ts": "2026-12-10T22:13:00+06:00",
+    "received_at": "2026-12-10T22:13:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 2500,
+    "source_country": "AE"
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 2500
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 15,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:14:00+06:00",
+    "received_at": "2026-12-10T22:14:01+06:00",
+    "ref_seq": 99,
+    "verdict": "FRAUD"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq",
+   "note": "verdict about a future seq: no effect"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 16,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:15:00+06:00",
+    "received_at": "2026-12-10T22:15:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 2500,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {}
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S2",
+    "seq": 17,
+    "type": "SESSION_END",
+    "ts": "2026-12-10T22:16:00+06:00",
+    "received_at": "2026-12-10T22:16:01+06:00"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  }
+ ]
+}

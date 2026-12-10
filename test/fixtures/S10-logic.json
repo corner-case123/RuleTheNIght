@@ -1,0 +1,284 @@
+{
+ "night": "S10-logic",
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "T-S10",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T22:00:00+06:00",
+    "received_at": "2026-12-10T22:00:01+06:00",
+    "config": {
+     "night_start": "2026-12-10T22:00:00+06:00",
+     "night_end": "2026-12-11T03:30:00+06:00",
+     "hold_capacity_per_hour": 10,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-4",
+       "customer_id": "C-4",
+       "balance": 1000
+      }
+     ],
+     "rules": {
+      "version": "R1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "M-1",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the amount is at least 1000 Taka, hold it for the analysts as mule activity, and keep checking the rest."
+       },
+       {
+        "id": "M-2",
+        "priority": 10,
+        "enabled": true,
+        "text": "If it is not the case that the memo is equal to \"salary\", decline it as a social engineering scam, and keep checking the rest."
+       },
+       {
+        "id": "M-3",
+        "priority": 5,
+        "enabled": true,
+        "text": "If the memo is not equal to \"gift\", approve it with no fraud reason, and keep checking the rest."
+       },
+       {
+        "id": "M-4",
+        "priority": 50,
+        "enabled": true,
+        "text": "If the memo contains any of these, ignoring case: \"Bonus\", \"লটারি\", hold it for the analysts as a social engineering scam, and don't check any further rules."
+       },
+       {
+        "id": "M-5",
+        "priority": 60,
+        "enabled": true,
+        "text": "If the customer is elderly, decline it as a social engineering scam, and keep checking the rest."
+       }
+      ]
+     }
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S10",
+    "seq": 2,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:01:00+06:00",
+    "received_at": "2026-12-10T22:01:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 2000,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY",
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "M-1",
+     "M-2"
+    ],
+    "actions": [],
+    "balance_after": 100000,
+    "facts": {}
+   },
+   "wave": "seq",
+   "note": "memo absent: neq is false, not(eq) is true; tie on priority broken by id"
+  },
+  {
+   "event": {
+    "session_id": "T-S10",
+    "seq": 3,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:02:00+06:00",
+    "received_at": "2026-12-10T22:02:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 500,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    },
+    "memo": "INVEST BONUS now"
+   },
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "M-3",
+     "M-2",
+     "M-4"
+    ],
+    "actions": [],
+    "balance_after": 100000,
+    "facts": {}
+   },
+   "wave": "seq",
+   "note": "contains_any ignores case; NONE dropped when other reasons exist"
+  },
+  {
+   "event": {
+    "session_id": "T-S10",
+    "seq": 4,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:03:00+06:00",
+    "received_at": "2026-12-10T22:03:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 500,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    },
+    "memo": "salary"
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [
+     "M-3"
+    ],
+    "actions": [],
+    "balance_after": 99500,
+    "facts": {}
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S10",
+    "seq": 5,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:04:00+06:00",
+    "received_at": "2026-12-10T22:04:01+06:00",
+    "customer": {
+     "id": "C-4",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-4",
+    "amount": 300,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-1",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    },
+    "memo": "লটারি জিতেছি"
+   },
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "M-3",
+     "M-2",
+     "M-4"
+    ],
+    "actions": [],
+    "balance_after": 1000,
+    "facts": {}
+   },
+   "wave": "seq",
+   "note": "Bangla substring match; stop before M-5"
+  },
+  {
+   "event": {
+    "session_id": "T-S10",
+    "seq": 6,
+    "type": "SESSION_END",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:01+06:00"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  }
+ ]
+}

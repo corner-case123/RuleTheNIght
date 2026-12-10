@@ -1,0 +1,726 @@
+{
+ "night": "S8-features",
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T22:00:00+06:00",
+    "received_at": "2026-12-10T22:00:01+06:00",
+    "config": {
+     "night_start": "2026-12-10T22:00:00+06:00",
+     "night_end": "2026-12-11T03:30:00+06:00",
+     "hold_capacity_per_hour": 10,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 500000
+      },
+      {
+       "account_id": "A-2",
+       "customer_id": "C-2",
+       "balance": 500000
+      },
+      {
+       "account_id": "A-3",
+       "customer_id": "C-3",
+       "balance": 500000
+      }
+     ],
+     "rules": {
+      "version": "R1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-0",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the amount is more than 9999999 Taka, decline it as mule activity, and keep checking the rest."
+       }
+      ]
+     }
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 2,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:00:00+06:00",
+    "received_at": "2026-12-10T22:00:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 3,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "device_id": "D-1",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 4,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:10:00+06:00",
+    "received_at": "2026-12-10T22:10:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "device_id": "D-2",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 5,
+    "type": "SIM_SWAP",
+    "ts": "2026-12-10T22:12:00+06:00",
+    "received_at": "2026-12-10T22:12:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 6,
+    "type": "PASSWORD_RESET",
+    "ts": "2026-12-10T22:14:00+06:00",
+    "received_at": "2026-12-10T22:14:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "device_id": "D-2",
+    "method": "CALL_CENTER"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 7,
+    "type": "DEVICE_CHANGE",
+    "ts": "2026-12-10T22:15:00+06:00",
+    "received_at": "2026-12-10T22:15:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "old_device_id": "D-1",
+    "new_device_id": "D-9"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 8,
+    "type": "BENEFICIARY_ADD",
+    "ts": "2026-12-10T22:16:00+06:00",
+    "received_at": "2026-12-10T22:16:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "beneficiary": {
+     "account_id": "X-5",
+     "bank": "City Bank",
+     "name": "Karim"
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 9,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:20:00+06:00",
+    "received_at": "2026-12-10T22:20:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 2000,
+    "rail": "NPSB",
+    "device_id": "D-9",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-5",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    },
+    "memo": "rent"
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 498000,
+    "facts": {}
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 10,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:22:00+06:00",
+    "received_at": "2026-12-10T22:22:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 50,
+    "card_id": "K-1",
+    "merchant": {
+     "id": "M-9",
+     "category": "GAMING",
+     "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 497950,
+    "facts": {}
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 11,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:23:00+06:00",
+    "received_at": "2026-12-10T22:23:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 80,
+    "card_id": "K-1",
+    "merchant": {
+     "id": "M-9",
+     "category": "GAMING",
+     "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 497870,
+    "facts": {}
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 12,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:25:00+06:00",
+    "received_at": "2026-12-10T22:25:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 3000,
+    "agent_id": "G-1",
+    "geo": "Dhaka",
+    "memo": null
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 494870,
+    "facts": {}
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 13,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:26:00+06:00",
+    "received_at": "2026-12-10T22:26:01+06:00",
+    "customer": {
+     "id": "C-2",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-2",
+    "amount": 7000,
+    "rail": "NPSB",
+    "device_id": "D-9",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-5",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": "2026-12-01"
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 493000,
+    "facts": {}
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 14,
+    "type": "RULES_UPDATE",
+    "ts": "2026-12-10T22:28:00+06:00",
+    "received_at": "2026-12-10T22:28:01+06:00",
+    "rules": {
+     "version": "R2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-A",
+       "priority": 10,
+       "enabled": true,
+       "text": "If the customer has failed to log in 2 or more times in the 30 minutes before this event, hold it for the analysts as an account takeover, and keep checking the rest."
+      },
+      {
+       "id": "R-B",
+       "priority": 20,
+       "enabled": true,
+       "text": "Decline it as card testing when the same card has been used for at least 2 card payments of 100 Taka or less in the 10 minutes before this one, and don't check any further rules."
+      },
+      {
+       "id": "R-C",
+       "priority": 30,
+       "enabled": true,
+       "text": "If the payee account has received transfers from 2 or more different sending accounts in the 15 minutes before this one, including this one, hold it for the analysts as mule activity, and keep checking the rest."
+      },
+      {
+       "id": "R-D",
+       "priority": 40,
+       "enabled": true,
+       "text": "Hold it for the analysts as an account takeover if the customer's SIM was swapped 30 minutes ago or less, and keep checking the rest."
+      },
+      {
+       "id": "R-E",
+       "priority": 50,
+       "enabled": false,
+       "text": "If the total amount of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one is more than 1 Taka, decline it as mule activity, and keep checking the rest."
+      },
+      {
+       "id": "R-F",
+       "priority": 60,
+       "enabled": true,
+       "text": "If the number of minutes since the customer last added this payee as a beneficiary is 20 or less, hold it for the analysts as a social engineering scam, and keep checking the rest."
+      },
+      {
+       "id": "R-G",
+       "priority": 70,
+       "enabled": true,
+       "text": "If the method of the customer's latest password reset is one of \"CALL_CENTER\" or \"BRANCH\", hold it for the analysts as an account takeover, and keep checking the rest."
+      },
+      {
+       "id": "R-H",
+       "priority": 80,
+       "enabled": true,
+       "text": "If the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 30 minutes before this one is at least 3, approve it with no fraud reason, and keep checking the rest."
+      }
+     ]
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 15,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "received_at": "2026-12-10T22:30:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 4000,
+    "rail": "NPSB",
+    "device_id": "D-9",
+    "geo": "Chittagong",
+    "counterparty": {
+     "account_id": "X-5",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER",
+     "MULE_ACTIVITY",
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "R-A",
+     "R-C",
+     "R-D",
+     "R-F",
+     "R-G",
+     "R-H"
+    ],
+    "actions": [],
+    "balance_after": 490870,
+    "facts": {
+     "f.failed_logins_30m": 2,
+     "f.small_card_10m": null,
+     "f.senders_15m": 2,
+     "f.mins_since_sim_swap": 18,
+     "counterparty.mins_since_beneficiary_add": 14,
+     "f.last_reset_method": "CALL_CENTER",
+     "f.out_count_30m": 4
+    }
+   },
+   "wave": "seq",
+   "note": "features see events from before the RULES_UPDATE"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 16,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:31:00+06:00",
+    "received_at": "2026-12-10T22:31:01+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-1",
+    "amount": 90,
+    "card_id": "K-1",
+    "merchant": {
+     "id": "M-9",
+     "category": "GAMING",
+     "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "CARD_TESTING"
+    ],
+    "matched_rules": [
+     "R-B"
+    ],
+    "actions": [],
+    "balance_after": 490870,
+    "facts": {
+     "f.failed_logins_30m": 1,
+     "f.small_card_10m": 2,
+     "f.senders_15m": null,
+     "f.mins_since_sim_swap": 19,
+     "counterparty.mins_since_beneficiary_add": null,
+     "f.last_reset_method": "CALL_CENTER",
+     "f.out_count_30m": 5
+    }
+   },
+   "wave": "seq",
+   "note": "stop rule; window edge 22:01 drops the 22:00 failed login"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 17,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "received_at": "2026-12-10T22:45:01+06:00",
+    "customer": {
+     "id": "C-3",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 1,
+     "avg_monthly_out": 30000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-3",
+    "amount": 100,
+    "rail": "NPSB",
+    "device_id": "D-3",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-6",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": "2026-11-01"
+    }
+   },
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 499900,
+    "facts": {
+     "f.failed_logins_30m": 0,
+     "f.small_card_10m": null,
+     "f.senders_15m": 1,
+     "f.mins_since_sim_swap": null,
+     "counterparty.mins_since_beneficiary_add": null,
+     "f.last_reset_method": null,
+     "f.out_count_30m": 0
+    }
+   },
+   "wave": "seq",
+   "note": "other customer: zeros vs nulls"
+  },
+  {
+   "event": {
+    "session_id": "T-S8",
+    "seq": 18,
+    "type": "SESSION_END",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "received_at": "2026-12-10T22:50:01+06:00"
+   },
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   },
+   "wave": "seq"
+  }
+ ]
+}
